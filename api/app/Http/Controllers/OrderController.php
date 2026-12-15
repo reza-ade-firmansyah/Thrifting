@@ -63,18 +63,35 @@ class OrderController extends Controller
     }
 
     // Pembeli: unggah foto bukti bayar
+   
     public function proof(Request $request, Order $order)
     {
         abort_unless($order->buyer_id === $request->user()->id, 403);
-        $request->validate(['proof' => 'required|image|max:4096']);
+
+        $request->validate([
+            'proof' => 'required|image|max:4096',
+        ]);
 
         $payment = $order->payment;
-        abort_unless($payment->status === 'pending', 422, 'Pembayaran sudah diproses');
 
-        $payment->update(['proof_path' => $request->file('proof')->store('proofs', 'public')]);
+        abort_unless(
+            in_array($payment->status, ['pending', 'rejected']),
+            422,
+            'Pembayaran sudah diproses'
+        );
+
+        $path = $request->file('proof')->store('proofs', 'public');
+
+        $payment->update([
+            'proof_path' => $path,
+            'status' => 'pending',
+            'confirmed_by' => null,
+            'confirmed_at' => null,
+        ]);
 
         return $order->load('payment');
     }
+
 
     // Penjual: tandai pesanan sudah dikirim
     public function ship(Request $request, Order $order)

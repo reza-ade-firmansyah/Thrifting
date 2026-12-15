@@ -44,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Penjual
     Route::get('/my/products', [ProductController::class, 'mine']);
     Route::post('/products', [ProductController::class, 'store']);
+    Route::patch('/products/{product}/revise', [ProductController::class, 'revise']);
     Route::get('/sales', [OrderController::class, 'sales']);
     Route::patch('/orders/{order}/ship', [OrderController::class, 'ship']);
 
@@ -55,6 +56,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Admin
     Route::get('/admin/products', [AdminController::class, 'products']);
+    Route::get('/admin/revised-products', [AdminController::class, 'revisedProducts']);
+    Route::get('/admin/inspection-history', [AdminController::class, 'inspectionHistory']);
+    Route::patch('/admin/products/{product}/inspect', [AdminController::class, 'inspect']);
     Route::patch('/admin/products/{product}/publish', [ProductController::class, 'publish']);
     Route::get('/admin/payments', [AdminController::class, 'payments']);
     Route::patch('/admin/payments/{payment}/confirm', [AdminController::class, 'confirm']);

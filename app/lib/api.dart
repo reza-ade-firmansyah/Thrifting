@@ -9,9 +9,8 @@ import 'package:http/http.dart' as http;
 /// - Kosongkan ('') untuk alamat otomatis (Chrome / emulator Android).
 const String kServer = '';
 
-String get baseUrl => kServer.isNotEmpty
-    ? kServer
-    : 'http://127.0.0.1:8000/api';
+String get baseUrl =>
+    kServer.isNotEmpty ? kServer : 'http://127.0.0.1:8000/api';
 
 class ApiException implements Exception {
   final String message;
@@ -32,8 +31,9 @@ class Api {
   static String? token;
 
   // Menampilkan alamat yang dipakai dan penyebab aslinya supaya mudah dicari masalahnya.
-  static ApiException _offline(Object e) =>
-      ApiException('Tidak bisa terhubung ke server.\nAlamat: $baseUrl\nDetail: $e', offline: true);
+  static ApiException _offline(Object e) => ApiException(
+      'Tidak bisa terhubung ke server.\nAlamat: $baseUrl\nDetail: $e',
+      offline: true);
 
   static dynamic _parse(http.Response res) {
     dynamic data;
@@ -56,7 +56,8 @@ class Api {
     return data;
   }
 
-  static Future<dynamic> call(String method, String path, {Map<String, dynamic>? body}) async {
+  static Future<dynamic> call(String method, String path,
+      {Map<String, dynamic>? body}) async {
     final uri = Uri.parse('$baseUrl$path');
     final headers = {
       'Accept': 'application/json',
@@ -73,7 +74,8 @@ class Api {
         'DELETE' => http.delete(uri, headers: headers, body: enc),
         _ => http.get(uri, headers: headers),
       };
-      res = await request.timeout(const Duration(seconds: 15)); // jangan menunggu tanpa batas
+      res = await request
+          .timeout(const Duration(seconds: 15)); // jangan menunggu tanpa batas
     } catch (e) {
       throw _offline(e);
     }
@@ -81,12 +83,17 @@ class Api {
   }
 
   /// Kirim form dengan file (multipart).
-  static Future<dynamic> upload(String path, Map<String, String> fields, List<Upload> files) async {
+  static Future<dynamic> upload(
+      String path, Map<String, String> fields, List<Upload> files) async {
     final req = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
-      ..headers.addAll({'Accept': 'application/json', if (token != null) 'Authorization': 'Bearer $token'})
+      ..headers.addAll({
+        'Accept': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token'
+      })
       ..fields.addAll(fields);
     for (final f in files) {
-      req.files.add(http.MultipartFile.fromBytes(f.field, f.bytes, filename: f.name));
+      req.files.add(
+          http.MultipartFile.fromBytes(f.field, f.bytes, filename: f.name));
     }
     http.Response res;
     try {
@@ -99,7 +106,12 @@ class Api {
   }
 
   static Future<dynamic> get(String path) => call('GET', path);
-  static Future<dynamic> post(String path, Map<String, dynamic> body) => call('POST', path, body: body);
-  static Future<dynamic> patch(String path) => call('PATCH', path, body: {});
+  static Future<dynamic> post(String path, Map<String, dynamic> body) =>
+      call('POST', path, body: body);
+  static Future<dynamic> patch(
+    String path, [
+    Map<String, dynamic>? body,
+  ]) =>
+      call('PATCH', path, body: body ?? {});
   static Future<dynamic> delete(String path) => call('DELETE', path);
 }

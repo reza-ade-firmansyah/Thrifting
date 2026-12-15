@@ -14,16 +14,83 @@ class AdminController extends Controller
         abort_unless($request->user()->role === 'admin', 403, 'Hanya admin');
     }
 
-    // Produk yang menunggu kurasi
+    // Produk baru yang menunggu pemeriksaan pertama
     public function products(Request $request)
     {
         $this->onlyAdmin($request);
 
         return Product::with('images', 'seller:id,name')
             ->where('status', 'pending')
+            ->where('quality_status', 'pending')
+            ->whereNull('inspected_at')
             ->latest()
             ->get();
     }
+
+    // Produk yang dikirim ulang setelah diperbaiki penjual
+    public function revisedProducts(Request $request)
+    {
+        $this->onlyAdmin($request);
+
+        return Product::with('images', 'seller:id,name')
+            ->where('status', 'pending')
+            ->where('quality_status', 'pending')
+            ->whereNotNull('inspected_at')
+            ->latest()
+            ->get();
+    }
+
+    // Riwayat pemeriksaan produk
+    public function inspectionHistory(Request $request)
+    {
+        $this->onlyAdmin($request);
+
+        return Product::with('images', 'seller:id,name')
+            ->whereIn('quality_status', [
+                'approved',
+                'revision',
+                'rejected',
+            ])
+            ->latest('inspected_at')
+            ->get();
+    }
+
+
+    // Menyimpan hasil pemeriksaan kualitas produk
+    public function inspect(Request $request, Product $product)
+    {
+        $this->onlyAdmin($request);
+
+        abort_unless($product->status === 'pending', 422, 'Produk sudah diproses');
+
+        $validated = $request->validate([
+            'quality_check' => 'required|array',
+            'quality_check.*' => 'required|boolean',
+            'quality_notes' => 'nullable|string|max:2000',
+            'decision' => 'required|in:approved,revision,rejected',
+        ]);
+
+        $decision = $validated['decision'];
+
+        $product->update([
+            'quality_status' => $decision,
+            'quality_check' => $validated['quality_check'],
+            'quality_notes' => $validated['quality_notes'] ?? null,
+            'inspected_by' => $request->user()->id,
+            'inspected_at' => now(),
+            'status' => match ($decision) {
+                'approved' => 'published',
+                'revision' => 'pending',
+                'rejected' => 'rejected',
+            },
+        ]);
+
+        return response()->json([
+            'message' => 'Hasil pemeriksaan berhasil disimpan.',
+            'product' => $product->fresh(),
+        ]);
+    }
+
 
     // Pembayaran yang perlu dicek (default: pending)
     public function payments(Request $request)
@@ -41,7 +108,13 @@ class AdminController extends Controller
     {
         $this->onlyAdmin($request);
         abort_unless($payment->status === 'pending', 422, 'Pembayaran sudah diproses');
-
+        
+        abort_if(
+            empty($payment->proof_path),
+            422,
+            'Pembeli belum mengunggah bukti pembayaran.'
+        );
+        
         DB::transaction(function () use ($request, $payment) {
             $payment->update([
                 'status' => 'confirmed',
@@ -55,22 +128,20 @@ class AdminController extends Controller
         return $payment->fresh('order');
     }
 
-    // Pembayaran tidak valid: pesanan batal, barang tayang lagi
+    
+    // Pembayaran tidak valid: pembeli dapat mengunggah ulang bukti
     public function reject(Request $request, Payment $payment)
     {
         $this->onlyAdmin($request);
         abort_unless($payment->status === 'pending', 422, 'Pembayaran sudah diproses');
 
-        DB::transaction(function () use ($request, $payment) {
-            $payment->update([
-                'status' => 'rejected',
-                'confirmed_by' => $request->user()->id,
-                'confirmed_at' => now(),
-            ]);
-            $payment->order->update(['status' => 'dibatalkan']);
-            $payment->order->product->update(['status' => 'published']);
-        });
+        $payment->update([
+            'status' => 'rejected',
+            'confirmed_by' => $request->user()->id,
+            'confirmed_at' => now(),
+        ]);
 
         return $payment->fresh('order');
     }
+
 }

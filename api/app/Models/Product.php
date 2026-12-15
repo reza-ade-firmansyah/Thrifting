@@ -9,6 +9,13 @@ class Product extends Model
     protected $fillable = [
         'seller_id', 'name', 'brand', 'city', 'price', 'old_price',
         'size', 'cond', 'category', 'description', 'status',
+        'quality_status', 'quality_check', 'quality_notes',
+        'inspected_by', 'inspected_at',
+    ];
+
+    protected $casts = [
+        'quality_check' => 'array',
+        'inspected_at' => 'datetime',
     ];
 
     protected $appends = ['image_urls'];

@@ -25,31 +25,38 @@ class Product {
       {this.images = const [], this.seller = ''});
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
-    j['id'] as int,
-    j['name'],
-    j['brand'],
-    j['city'],
-    (j['price'] as num).toInt(),
-    (j['old_price'] as num).toInt(),
-    j['size'],
-    double.parse(j['cond'].toString()),
-    j['category'],
-    images: ((j['image_urls'] as List?) ?? const []).map((e) => e.toString()).toList(),
-    seller: (j['seller'] is Map ? j['seller']['name'] : null)?.toString() ?? '',
-  );
+        j['id'] as int,
+        j['name'],
+        j['brand'],
+        j['city'],
+        (j['price'] as num).toInt(),
+        (j['old_price'] as num).toInt(),
+        j['size'],
+        double.tryParse(j['cond']?.toString() ?? '') ?? 0.0,
+        j['category'],
+        images: ((j['image_urls'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .toList(),
+        seller:
+            (j['seller'] is Map ? j['seller']['name'] : null)?.toString() ?? '',
+      );
 
   // 9 produk awal dari seeder (id 1-9) memakai foto bawaan aplikasi.
   // Produk lain memakai foto dari server, atau huruf merek kalau belum ada foto.
   bool get hasPhoto => id >= 1 && id <= 9;
   String get image => 'assets/images/produk-${id - 1}.jpg';
-  int get discount => (100 - price * 100 / oldPrice).round();
+  int get discount {
+    if (oldPrice <= 0 || price <= 0) return 0;
+    return (100 - price * 100 / oldPrice).round();
+  }
+
   String get condLabel => cond == 10
       ? 'BNWT'
       : cond >= 9.5
-      ? 'Seperti Baru'
-      : cond >= 9
-      ? 'Sangat Baik'
-      : 'Vintage Worn';
+          ? 'Seperti Baru'
+          : cond >= 9
+              ? 'Sangat Baik'
+              : 'Vintage Worn';
 }
 
 class Category {
@@ -64,24 +71,38 @@ class Category {
 }
 
 String _statusLabel(String s) => switch (s) {
-  'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
-  'diproses' => 'Diproses',
-  'dikirim' => 'Dikirim',
-  'selesai' => 'Selesai',
-  'dibatalkan' => 'Dibatalkan',
-  _ => s,
-};
+      'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
+      'diproses' => 'Diproses',
+      'dikirim' => 'Dikirim',
+      'selesai' => 'Selesai',
+      'dibatalkan' => 'Dibatalkan',
+      _ => s,
+    };
 
 class Order {
   final int id, total;
   final String no, date, shop;
   final Product product;
-  final String status; // Menunggu Konfirmasi | Diproses | Dikirim | Selesai | Dibatalkan
+  final String status;
+  final String? proofUrl;
+  final String? paymentStatus;
 
-  Order(this.id, this.no, this.date, this.shop, this.product, this.total, this.status);
+  Order(
+    this.id,
+    this.no,
+    this.date,
+    this.shop,
+    this.product,
+    this.total,
+    this.status,
+    this.proofUrl,
+    this.paymentStatus,
+  );
 
   factory Order.fromJson(Map<String, dynamic> j) {
     final d = DateTime.tryParse('${j['created_at']}')?.toLocal();
+    final payment = j['payment'];
+
     return Order(
       j['id'] as int,
       '#TF-${j['id'].toString().padLeft(5, '0')}',
@@ -90,6 +111,8 @@ class Order {
       Product.fromJson(j['product'] as Map<String, dynamic>),
       (j['total'] as num).toInt(),
       _statusLabel(j['status'] as String),
+      payment is Map ? payment['proof_url']?.toString() : null,
+      payment is Map ? payment['status']?.toString() : null,
     );
   }
 }
@@ -126,7 +149,8 @@ class Store extends ChangeNotifier {
 
   List<String> get categoryNames => categories.map((c) => c.name).toList();
   int get subtotal => cart.fold(0, (a, p) => a + p.price);
-  int get total => cart.isEmpty ? 0 : subtotal + 8000; // ongkir flat + layanan - promo
+  int get total =>
+      cart.isEmpty ? 0 : subtotal + 8000; // ongkir flat + layanan - promo
 
   // ----- Sesi & akun -----
   Future<void> init() async {
@@ -151,8 +175,14 @@ class Store extends ChangeNotifier {
   Future<void> login(String email, String password) async =>
       _auth(await Api.post('/login', {'email': email, 'password': password}));
 
-  Future<void> register(String name, String email, String password, String city) async => _auth(
-      await Api.post('/register', {'name': name, 'email': email, 'password': password, if (city.isNotEmpty) 'city': city}));
+  Future<void> register(
+          String name, String email, String password, String city) async =>
+      _auth(await Api.post('/register', {
+        'name': name,
+        'email': email,
+        'password': password,
+        if (city.isNotEmpty) 'city': city
+      }));
 
   Future<void> _auth(dynamic res) async {
     Api.token = res['token'];
@@ -186,7 +216,8 @@ class Store extends ChangeNotifier {
       var page = 1, last = 1;
       do {
         final r = await Api.get('/products?page=$page');
-        all.addAll((r['data'] as List).map((j) => Product.fromJson(j as Map<String, dynamic>)));
+        all.addAll((r['data'] as List)
+            .map((j) => Product.fromJson(j as Map<String, dynamic>)));
         last = r['last_page'] as int;
         page++;
       } while (page <= last);
@@ -232,11 +263,11 @@ class Store extends ChangeNotifier {
 
   /// Segarkan semuanya (produk, kategori, banner, dan data akun kalau sudah masuk).
   Future<void> refreshAll() => Future.wait<void>([
-    loadProducts(),
-    loadMeta(),
-    if (user != null) loadOrders(),
-    if (user != null) refreshUser(),
-  ]);
+        loadProducts(),
+        loadMeta(),
+        if (user != null) loadOrders(),
+        if (user != null) refreshUser(),
+      ]);
 
   // ----- Keranjang & wishlist (lokal di aplikasi) -----
   bool add(Product p) {
@@ -263,11 +294,13 @@ class Store extends ChangeNotifier {
     String? failed;
     for (final p in List<Product>.of(cart)) {
       try {
-        final order = await Api.post('/orders', {'product_id': p.id, 'method': method});
+        final order =
+            await Api.post('/orders', {'product_id': p.id, 'method': method});
         cart.remove(p);
         if (proof != null) {
           try {
-            await Api.upload('/orders/${order['id']}/proof', {}, [Upload('proof', proof.name, proof.bytes)]);
+            await Api.upload('/orders/${order['id']}/proof', {},
+                [Upload('proof', proof.name, proof.bytes)]);
           } on ApiException catch (_) {} // bukti bisa diunggah ulang nanti
         }
       } on ApiException catch (e) {
@@ -277,6 +310,16 @@ class Store extends ChangeNotifier {
     }
     await Future.wait([loadOrders(), loadProducts()]);
     if (failed != null) throw ApiException(failed);
+  }
+
+  Future<void> uploadPaymentProof(int orderId, Upload proof) async {
+    await Api.upload(
+      '/orders/$orderId/proof',
+      {},
+      [Upload('proof', proof.name, proof.bytes)],
+    );
+
+    await loadOrders();
   }
 
   Future<void> received(Order o) async {
