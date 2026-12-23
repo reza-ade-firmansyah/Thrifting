@@ -1,6 +1,6 @@
-# thirftly
+# THRIFTLY
 
-A new Flutter project.
+THRIFTLY adalah aplikasi mobile *e-commerce* berbasis Flutter untuk jual beli pakaian *preloved* yang telah dikurasi secara manual. Aplikasi ini dirancang untuk memberikan rasa aman dan transparan saat *thrifting* online melalui standar penilaian kondisi barang, pembayaran QRIS, dan jaminan retur 48 jam.
 
 ## Getting Started
 
