@@ -17,7 +17,7 @@ Aplikasi memiliki tiga peran pengguna:
 - **Flutter (Dart)** — aplikasi Android
 - **Supabase** — backend cloud: PostgreSQL (database), Auth (login/registrasi), Storage (foto produk & bukti pembayaran)
 - **Paket Flutter:**
-  - `supabase_flutter` — koneksi database, auth, storage, dan RPC
+  - `supabase_flutter` — koneksi database, auth, storage
   - `flutter_dotenv` — membaca konfigurasi dari file `.env`
   - `qr_flutter` — menampilkan kode QRIS untuk pembayaran
   - `image_picker` — memilih foto dari galeri
