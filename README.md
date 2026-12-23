@@ -2,18 +2,22 @@
 
 THRIFTLY adalah aplikasi mobile *e-commerce* berbasis Flutter untuk jual beli pakaian *preloved* yang telah dikurasi secara manual. Aplikasi ini dirancang untuk memberikan rasa aman dan transparan saat *thrifting* online melalui standar penilaian kondisi barang, pembayaran QRIS, dan jaminan retur 48 jam.
 
-## Getting Started
+## Fitur dan Peran Pengguna
 
-This project is a starting point for a Flutter application.
+Aplikasi memiliki tiga peran pengguna:
 
-A few resources to get you started if this is your first Flutter project:
+| Peran | Fitur |
+|---|---|
+| **Pembeli** | Melihat katalog produk preloved, melihat detail produk (kondisi, ukuran, harga, penjual), checkout dengan pembayaran QRIS, mengunggah bukti pembayaran, memantau status pesanan, mengonfirmasi barang diterima |
+| **Penjual** | Menjual barang preloved (nama, brand, kota, harga, ukuran, kondisi, kategori, deskripsi), mengunggah hingga 5 foto produk, melihat pesanan masuk, mengirim barang (mengubah status pesanan menjadi dikirim), melihat saldo penjualan |
+| **Admin** | Kurasi produk (publish/tolak produk yang diajukan penjual), verifikasi pembayaran (konfirmasi/tolak bukti pembayaran), mengelola kategori, mengatur banner/hero image |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Teknologi
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-## Evaluasi Proyek
-- Penilai / Anggota tambahan: @iqbalhidayat264
+- **Flutter (Dart)** — aplikasi Android
+- **Supabase** — backend cloud: PostgreSQL (database), Auth (login/registrasi), Storage (foto produk & bukti pembayaran)
+- **Paket Flutter:**
+  - `supabase_flutter` — koneksi database, auth, storage, dan RPC
+  - `flutter_dotenv` — membaca konfigurasi dari file `.env`
+  - `qr_flutter` — menampilkan kode QRIS untuk pembayaran
+  - `image_picker` — memilih foto dari galeri
