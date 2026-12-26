@@ -13,6 +13,7 @@ THRIFTLY adalah aplikasi mobile *e-commerce* berbasis Flutter untuk jual beli pa
 - [Akun Demo](#akun-demo)
 - [Cara Menjalankan](#cara-menjalankan)
 - [Anggota Kelompok](#anggota-kelompok)
+- [Lampiran Tugas](#lampiran-tugas).
 
 ## Fitur dan Peran Pengguna
 
@@ -124,3 +125,6 @@ APK release dapat di-install langsung di HP Android dan terhubung ke Supabase se
 | [@iqbalhidayat264-afk](https://github.com/iqbalhidayat264-afk) | — |
 | [@Devinda-27](https://github.com/Devinda-27) | — |
 | [@qiiuzu](https://github.com/qiiuzu) | — |
+
+## Lampiran Tugas
+1. Link Prototype Figma https://www.figma.com/design/uP27GYkoBpgfzhKyyjMkFX/DesignWeb--Trifthing?node-id=1-1315&t=TNQWXLNktD1iyHQW-1
