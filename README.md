@@ -120,7 +120,7 @@ APK release dapat di-install langsung di HP Android dan terhubung ke Supabase se
 
 | Nama (GitHub) | Peran |
 |---|---|
-| ([@reza-ade-firmansyah](https://github.com/reza-ade-firmansyah)) | — |
+| [@reza-ade-firmansyah](https://github.com/reza-ade-firmansyah) | — |
 | [@iqbalhidayat264-afk](https://github.com/iqbalhidayat264-afk) | — |
 | [@Devinda-27](https://github.com/Devinda-27) | — |
 | [@qiiuzu](https://github.com/qiiuzu) | — |
